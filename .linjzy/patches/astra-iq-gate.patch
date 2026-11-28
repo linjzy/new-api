@@ -3512,9 +3512,10 @@ index 00000000..ce0eef4c
 +  return 'Astra IQ pending'
 +}
 diff --git a/web/src/i18n/locales/en.json b/web/src/i18n/locales/en.json
+index bda09fb3..ddb0b3fd 100644
 --- a/web/src/i18n/locales/en.json
 +++ b/web/src/i18n/locales/en.json
-@@ -7726,6 +7726,73 @@
+@@ -7817,6 +7817,73 @@
      "Zhipu GLM": "Zhipu GLM",
      "Zhipu V4": "Zhipu V4",
      "Zoom": "Zoom",
@@ -3585,13 +3586,14 @@ diff --git a/web/src/i18n/locales/en.json b/web/src/i18n/locales/en.json
 +    "Select only channels that support the selected model": "Select only channels that support the selected model",
 +    "Select a model configured on a channel": "Select a model configured on a channel",
 +    "Invalid check model": "Invalid check model",
-     "By clicking sign in, you agree to our": "By clicking sign in, you agree to our",
-     "By creating an account, you agree to our": "By creating an account, you agree to our"
+     "Plugin routes": "Plugin routes",
+     "{{on}} of {{total}} on": "{{on}} of {{total}} on"
    }
 diff --git a/web/src/i18n/locales/fr.json b/web/src/i18n/locales/fr.json
+index b452f33c..129233fb 100644
 --- a/web/src/i18n/locales/fr.json
 +++ b/web/src/i18n/locales/fr.json
-@@ -7726,6 +7726,73 @@
+@@ -7817,6 +7817,73 @@
      "Zhipu GLM": "Zhipu GLM",
      "Zhipu V4": "Zhipu V4",
      "Zoom": "Zoom",
@@ -3662,13 +3664,14 @@ diff --git a/web/src/i18n/locales/fr.json b/web/src/i18n/locales/fr.json
 +    "Select only channels that support the selected model": "Sélectionnez les canaux prenant en charge ce modèle",
 +    "Select a model configured on a channel": "Choisissez un modèle configuré sur un canal",
 +    "Invalid check model": "Modèle de vérification invalide",
-     "By clicking sign in, you agree to our": "En cliquant sur se connecter, vous acceptez nos",
-     "By creating an account, you agree to our": "En créant un compte, vous acceptez nos"
+     "Plugin routes": "Routes du plugin",
+     "{{on}} of {{total}} on": "{{on}} sur {{total}} activées"
    }
 diff --git a/web/src/i18n/locales/ja.json b/web/src/i18n/locales/ja.json
+index 214b02c2..4a458fa9 100644
 --- a/web/src/i18n/locales/ja.json
 +++ b/web/src/i18n/locales/ja.json
-@@ -7726,6 +7726,73 @@
+@@ -7817,6 +7817,73 @@
      "Zhipu GLM": "Zhipu GLM",
      "Zhipu V4": "Zhipu V 4",
      "Zoom": "ズーム",
@@ -3739,13 +3742,14 @@ diff --git a/web/src/i18n/locales/ja.json b/web/src/i18n/locales/ja.json
 +    "Select only channels that support the selected model": "選択したモデルに対応するチャネルのみ選択できます",
 +    "Select a model configured on a channel": "チャネルに設定済みのモデルを選択してください",
 +    "Invalid check model": "検査モデルが無効です",
-     "By clicking sign in, you agree to our": "サインインをクリックすると、以下に同意したことになります：",
-     "By creating an account, you agree to our": "アカウントを作成すると、以下に同意したことになります："
+     "Plugin routes": "プラグインルート",
+     "{{on}} of {{total}} on": "{{total}} 件中 {{on}} 件オン"
    }
 diff --git a/web/src/i18n/locales/ru.json b/web/src/i18n/locales/ru.json
+index 9d98831f..e2c73c21 100644
 --- a/web/src/i18n/locales/ru.json
 +++ b/web/src/i18n/locales/ru.json
-@@ -7726,6 +7726,73 @@
+@@ -7817,6 +7817,73 @@
      "Zhipu GLM": "Zhipu GLM",
      "Zhipu V4": "Zhipu V4",
      "Zoom": "Zoom",
@@ -3816,13 +3820,14 @@ diff --git a/web/src/i18n/locales/ru.json b/web/src/i18n/locales/ru.json
 +    "Select only channels that support the selected model": "Выберите каналы с поддержкой выбранной модели",
 +    "Select a model configured on a channel": "Выберите модель, настроенную на канале",
 +    "Invalid check model": "Некорректная модель проверки",
-     "By clicking sign in, you agree to our": "Нажимая «Войти», вы соглашаетесь с нашими",
-     "By creating an account, you agree to our": "Создавая аккаунт, вы соглашаетесь с нашими"
+     "Plugin routes": "Маршруты плагина",
+     "{{on}} of {{total}} on": "Включено {{on}} из {{total}}"
    }
 diff --git a/web/src/i18n/locales/vi.json b/web/src/i18n/locales/vi.json
+index 68498a0d..2e9d78d2 100644
 --- a/web/src/i18n/locales/vi.json
 +++ b/web/src/i18n/locales/vi.json
-@@ -7726,6 +7726,73 @@
+@@ -7817,6 +7817,73 @@
      "Zhipu GLM": "Zhipu GLM",
      "Zhipu V4": "Zhipu V4",
      "Zoom": "Zoom",
@@ -3893,13 +3898,14 @@ diff --git a/web/src/i18n/locales/vi.json b/web/src/i18n/locales/vi.json
 +    "Select only channels that support the selected model": "Chỉ chọn kênh hỗ trợ mô hình đã chọn",
 +    "Select a model configured on a channel": "Chọn mô hình đã cấu hình trên kênh",
 +    "Invalid check model": "Mô hình kiểm tra không hợp lệ",
-     "By clicking sign in, you agree to our": "Bằng cách nhấp đăng nhập, bạn đồng ý với",
-     "By creating an account, you agree to our": "Bằng cách tạo tài khoản, bạn đồng ý với"
+     "Plugin routes": "Tuyến của plugin",
+     "{{on}} of {{total}} on": "Đã bật {{on}}/{{total}}"
    }
 diff --git a/web/src/i18n/locales/zh-TW.json b/web/src/i18n/locales/zh-TW.json
+index ab7a8672..eaf64e04 100644
 --- a/web/src/i18n/locales/zh-TW.json
 +++ b/web/src/i18n/locales/zh-TW.json
-@@ -7726,6 +7726,73 @@
+@@ -7817,6 +7817,73 @@
      "Zhipu GLM": "智譜GLM",
      "Zhipu V4": "智譜 V4",
      "Zoom": "縮放",
@@ -3970,13 +3976,14 @@ diff --git a/web/src/i18n/locales/zh-TW.json b/web/src/i18n/locales/zh-TW.json
 +    "Select only channels that support the selected model": "只能選擇支援當前模型的渠道",
 +    "Select a model configured on a channel": "請選擇已在渠道中設定的模型",
 +    "Invalid check model": "檢測模型無效",
-     "By clicking sign in, you agree to our": "點擊登入即表示您同意我們的",
-     "By creating an account, you agree to our": "建立帳戶即表示您同意我們的"
+     "Plugin routes": "外掛路由",
+     "{{on}} of {{total}} on": "已開啟 {{on}}/{{total}}"
    }
 diff --git a/web/src/i18n/locales/zh.json b/web/src/i18n/locales/zh.json
+index 52369e3c..bfd6091a 100644
 --- a/web/src/i18n/locales/zh.json
 +++ b/web/src/i18n/locales/zh.json
-@@ -7726,6 +7726,73 @@
+@@ -7817,6 +7817,73 @@
      "Zhipu GLM": "智谱GLM",
      "Zhipu V4": "智谱 V4",
      "Zoom": "缩放",
@@ -4047,6 +4054,6 @@ diff --git a/web/src/i18n/locales/zh.json b/web/src/i18n/locales/zh.json
 +    "Select only channels that support the selected model": "只能选择支持当前模型的渠道",
 +    "Select a model configured on a channel": "请选择已在渠道中配置的模型",
 +    "Invalid check model": "检测模型无效",
-     "By clicking sign in, you agree to our": "点击登录即表示您同意我们的",
-     "By creating an account, you agree to our": "创建账户即表示您同意我们的"
+     "Plugin routes": "插件路由",
+     "{{on}} of {{total}} on": "已开启 {{on}}/{{total}}"
    }

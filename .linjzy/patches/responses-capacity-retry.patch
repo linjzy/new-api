@@ -759,7 +759,7 @@ index 98cdf411..2c63dd1b 100644
  	Message         string                   `json:"message,omitempty"`
  	Param           string                   `json:"param,omitempty"`
 diff --git a/service/channel_select.go b/service/channel_select.go
-index 60cb9f72d..e4fd13d2c 100644
+index a28b255..ce451e4 100644
 --- a/service/channel_select.go
 +++ b/service/channel_select.go
 @@ -4,6 +4,7 @@ import (
@@ -770,8 +770,8 @@ index 60cb9f72d..e4fd13d2c 100644
  
  	"github.com/QuantumNous/new-api/common"
  	"github.com/QuantumNous/new-api/constant"
-@@ -118,6 +119,16 @@ func CacheGetRandomSatisfiedChannel(param *RetryParam) (*model.Channel, string,
- 	userGroup := common.GetContextKeyString(param.Ctx, constant.ContextKeyUserGroup)
+@@ -119,6 +120,16 @@ func (p *RetryParam) ResetRetryNextTry() {
+ func CacheGetRandomSatisfiedChannel(param *RetryParam) (*model.Channel, string, error) {
  	filters := GetChannelConstraints(param.Ctx).Filters
  	affinityRetryOffset := param.Ctx.GetInt(ginKeyChannelAffinityRetryOffset)
 +	capacityRetry := common.GetContextKeyBool(param.Ctx, constant.ContextKeyResponsesCapacityRetried)
@@ -786,8 +786,8 @@ index 60cb9f72d..e4fd13d2c 100644
 +	}
  
  	if param.TokenGroup == "auto" {
- 		autoGroups := GetRequestAutoGroups(param.Ctx, userGroup)
-@@ -146,6 +157,11 @@ func CacheGetRandomSatisfiedChannel(param *RetryParam) (*model.Channel, string,
+ 		userGroup := common.GetContextKeyString(param.Ctx, constant.ContextKeyUserGroup)
+@@ -150,6 +161,11 @@ func CacheGetRandomSatisfiedChannel(param *RetryParam) (*model.Channel, string,
  				groupRetry = 0
  			}
  			priorityRetry := max(groupRetry-affinityRetryOffset, 0)
@@ -798,23 +798,23 @@ index 60cb9f72d..e4fd13d2c 100644
 +			}
  			logger.LogDebug(param.Ctx, "Auto selecting group: %s, priorityRetry: %d", autoGroup, priorityRetry)
  
- 			channel, _ = model.GetRandomSatisfiedChannel(
-@@ -194,10 +210,14 @@ func CacheGetRandomSatisfiedChannel(param *RetryParam) (*model.Channel, string,
- 			break
- 		}
- 	} else {
-+		priorityRetry := max(param.GetRetry()-affinityRetryOffset, 0)
-+		if capacityRetry {
-+			priorityRetry = 0
-+		}
- 		channel, err = model.GetRandomSatisfiedChannel(
- 			param.TokenGroup,
- 			param.ModelName,
--			max(param.GetRetry()-affinityRetryOffset, 0),
-+			priorityRetry,
- 			filters,
- 		)
- 		if err != nil {
+ 			candidate, groupErr := model.GetRandomSatisfiedChannel(
+@@ -202,10 +218,14 @@ func CacheGetRandomSatisfiedChannel(param *RetryParam) (*model.Channel, string,
+ 		return nil, param.TokenGroup, lookupErr
+ 	}
+ 
++	priorityRetry := max(param.GetRetry()-affinityRetryOffset, 0)
++	if capacityRetry {
++		priorityRetry = 0
++	}
+ 	channel, err := model.GetRandomSatisfiedChannel(
+ 		param.TokenGroup,
+ 		param.ModelName,
+-		max(param.GetRetry()-affinityRetryOffset, 0),
++		priorityRetry,
+ 		filters,
+ 	)
+ 	if err != nil {
 diff --git a/service/log_info_generate.go b/service/log_info_generate.go
 index bda3e612..572040b0 100644
 --- a/service/log_info_generate.go
