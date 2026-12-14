@@ -149,6 +149,9 @@ func GetAndValidateResponsesRequest(c *gin.Context) (*dto.OpenAIResponsesRequest
 	if ExceedsMaxTokensLimit(request.MaxOutputTokens) {
 		return nil, errors.New("max_output_tokens is invalid")
 	}
+	if apiErr := ValidateOpenAIResponsesGuard(request.Model, request.Input, request.Reasoning); apiErr != nil {
+		return nil, apiErr
+	}
 	return request, nil
 }
 
@@ -201,6 +204,9 @@ func GetAndValidateResponsesCompactionRequest(c *gin.Context) (*dto.OpenAIRespon
 	}
 	if request.Model == "" {
 		return nil, errors.New("model is required")
+	}
+	if apiErr := ValidateOpenAIResponsesInputGuard(request.Model, request.Input); apiErr != nil {
+		return nil, apiErr
 	}
 	return request, nil
 }
@@ -382,6 +388,9 @@ func GetAndValidateTextRequest(c *gin.Context, relayMode int) (*dto.GeneralOpenA
 		// It will be filled by provider-specific adaptors if needed (e.g., SiliconFlow)。Or it is allowed by model vendor(s) (e.g., DeepSeek)
 		if len(textRequest.Messages) == 0 && textRequest.Prefix == nil && textRequest.Suffix == nil {
 			return nil, errors.New("field messages is required")
+		}
+		if apiErr := ValidateOpenAIChatGuard(textRequest); apiErr != nil {
+			return nil, apiErr
 		}
 	case relayconstant.RelayModeEmbeddings:
 	case relayconstant.RelayModeModerations:
