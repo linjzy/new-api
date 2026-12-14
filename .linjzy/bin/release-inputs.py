@@ -4,7 +4,7 @@ import argparse
 import hashlib
 from pathlib import Path
 
-PATCHES = ("usage-logs-auto-refresh.patch", "responses-capacity-retry.patch", "astra-iq-gate.patch", "graceful-drain.patch")
+PATCHES = ("usage-logs-auto-refresh.patch", "responses-capacity-retry.patch", "astra-iq-gate.patch", "graceful-drain.patch", "responses-request-guard.patch")
 
 def digest_files(root, files):
     digest = hashlib.sha256()

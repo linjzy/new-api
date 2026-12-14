@@ -1,0 +1,207 @@
+diff --git a/controller/relay.go b/controller/relay.go
+index b0b37ad..5fd0dc5 100644
+--- a/controller/relay.go
++++ b/controller/relay.go
+@@ -161,8 +161,11 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
+ 
+ 	request, err := helper.GetAndValidateRequest(c, relayFormat)
+ 	if err != nil {
++		var apiErr *types.NewAPIError
+ 		// Map "request body too large" to 413 so clients can handle it correctly
+-		if common.IsRequestBodyTooLargeError(err) || errors.Is(err, common.ErrRequestBodyTooLarge) {
++		if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusForbidden {
++			newAPIError = apiErr
++		} else if common.IsRequestBodyTooLargeError(err) || errors.Is(err, common.ErrRequestBodyTooLarge) {
+ 			newAPIError = types.NewErrorWithStatusCode(err, types.ErrorCodeReadRequestBodyFailed, http.StatusRequestEntityTooLarge, types.ErrOptionWithSkipRetry())
+ 		} else {
+ 			newAPIError = types.NewError(err, types.ErrorCodeInvalidRequest, types.ErrOptionWithStatusCode(http.StatusBadRequest), types.ErrOptionWithSkipRetry())
+diff --git a/relay/helper/request_guard.go b/relay/helper/request_guard.go
+new file mode 100644
+index 0000000..9a9b4c8
+--- /dev/null
++++ b/relay/helper/request_guard.go
+@@ -0,0 +1,136 @@
++package helper
++
++import (
++	"bytes"
++	"encoding/json"
++	"fmt"
++	"net/http"
++	"strings"
++
++	"github.com/QuantumNous/new-api/relaykit/dto"
++	"github.com/QuantumNous/new-api/relaykit/types"
++	"github.com/tidwall/gjson"
++)
++
++// ValidateOpenAIResponsesGuard rejects Responses requests carrying structural
++// errors known to fail upstream validation, returning 403 so clients display
++// actionable upgrade/new-thread guidance instead of silently retrying.
++func ValidateOpenAIResponsesGuard(model string, input json.RawMessage, reasoning *dto.Reasoning) *types.NewAPIError {
++	if apiErr := ValidateOpenAIResponsesInputGuard(model, input); apiErr != nil {
++		return apiErr
++	}
++	if matched, suffixNone := isAstraNoNoneReasoningModel(model); matched {
++		if suffixNone {
++			return newUnsupportedNoneReasoningError("model")
++		}
++		if reasoning != nil && strings.EqualFold(strings.TrimSpace(reasoning.Effort), "none") {
++			return newUnsupportedNoneReasoningError("reasoning.effort")
++		}
++	}
++	return nil
++}
++
++// ValidateOpenAIResponsesInputGuard checks that OpenAI native Responses models
++// do not receive non-empty content arrays inside replayed reasoning items.
++func ValidateOpenAIResponsesInputGuard(model string, input json.RawMessage) *types.NewAPIError {
++	if !isOpenAIOpaqueReasoningModel(model) {
++		return nil
++	}
++	trimmed := bytes.TrimSpace(input)
++	if len(trimmed) == 0 || trimmed[0] != '[' {
++		return nil
++	}
++	parsed := gjson.ParseBytes(trimmed)
++	if !parsed.IsArray() {
++		return nil
++	}
++	for idx, item := range parsed.Array() {
++		if !item.IsObject() || item.Get("type").String() != "reasoning" {
++			continue
++		}
++		content := item.Get("content")
++		if content.IsArray() && len(content.Array()) > 0 {
++			return newIncompatibleResponsesReasoningContentError(idx)
++		}
++	}
++	return nil
++}
++
++// ValidateOpenAIChatGuard rejects Chat Completions requests carrying reasoning
++// settings unsupported by the requested model.
++func ValidateOpenAIChatGuard(req *dto.GeneralOpenAIRequest) *types.NewAPIError {
++	if req == nil {
++		return nil
++	}
++	matched, suffixNone := isAstraNoNoneReasoningModel(req.Model)
++	if !matched {
++		return nil
++	}
++	if strings.EqualFold(strings.TrimSpace(req.ReasoningEffort), "none") {
++		return newUnsupportedNoneReasoningError("reasoning_effort")
++	}
++	if len(req.Reasoning) > 0 && strings.EqualFold(strings.TrimSpace(gjson.GetBytes(req.Reasoning, "effort").String()), "none") {
++		return newUnsupportedNoneReasoningError("reasoning.effort")
++	}
++	if suffixNone {
++		return newUnsupportedNoneReasoningError("model")
++	}
++	return nil
++}
++
++func normalizeGuardBaseModel(model string) string {
++	m := strings.ToLower(strings.TrimSpace(model))
++	if idx := strings.LastIndexByte(m, '/'); idx >= 0 {
++		m = m[idx+1:]
++	}
++	return m
++}
++
++func isOpenAIOpaqueReasoningModel(model string) bool {
++	m := normalizeGuardBaseModel(model)
++	if m == "" || strings.HasPrefix(m, "gpt-oss") {
++		return false
++	}
++	if strings.HasPrefix(m, "gpt-") || strings.HasPrefix(m, "chatgpt-") || strings.HasPrefix(m, "codex-") {
++		return true
++	}
++	if m == "o1" || strings.HasPrefix(m, "o1-") ||
++		m == "o3" || strings.HasPrefix(m, "o3-") ||
++		m == "o4" || strings.HasPrefix(m, "o4-") {
++		return true
++	}
++	return false
++}
++
++func isAstraNoNoneReasoningModel(model string) (matched bool, suffixNone bool) {
++	m := normalizeGuardBaseModel(model)
++	if m == "gpt-6.3-astra" {
++		return true, false
++	}
++	if m == "gpt-6.3-astra-none" {
++		return true, true
++	}
++	if strings.HasPrefix(m, "gpt-6.3-astra-") {
++		return true, false
++	}
++	return false, false
++}
++
++func newIncompatibleResponsesReasoningContentError(idx int) *types.NewAPIError {
++	param := fmt.Sprintf("input[%d].content", idx)
++	return types.WithOpenAIError(types.OpenAIError{
++		Message: fmt.Sprintf("Invalid '%s': 当前会话包含不兼容的历史推理内容（OpenAI Responses 接口要求 reasoning 项的 content 数组为空）。请新建会话（New Thread），并将 Codex 客户端升级至 v0.177.4 或更高正式版。", param),
++		Type:    "invalid_request_error",
++		Param:   param,
++		Code:    "invalid_request_error",
++	}, http.StatusForbidden, types.ErrOptionWithSkipRetry())
++}
++
++func newUnsupportedNoneReasoningError(param string) *types.NewAPIError {
++	return types.WithOpenAIError(types.OpenAIError{
++		Message: "Unsupported value: 模型 gpt-6.3-astra 不支持思考强度 'none'（支持 low / medium / high / xhigh / max），请调整思考强度配置或将客户端升级至 v0.177.4+ 并新建会话。",
++		Type:    "invalid_request_error",
++		Param:   param,
++		Code:    "unsupported_value",
++	}, http.StatusForbidden, types.ErrOptionWithSkipRetry())
++}
+diff --git a/relay/helper/valid_request.go b/relay/helper/valid_request.go
+index c4f5224..1f2d407 100644
+--- a/relay/helper/valid_request.go
++++ b/relay/helper/valid_request.go
+@@ -149,6 +149,9 @@ func GetAndValidateResponsesRequest(c *gin.Context) (*dto.OpenAIResponsesRequest
+ 	if ExceedsMaxTokensLimit(request.MaxOutputTokens) {
+ 		return nil, errors.New("max_output_tokens is invalid")
+ 	}
++	if apiErr := ValidateOpenAIResponsesGuard(request.Model, request.Input, request.Reasoning); apiErr != nil {
++		return nil, apiErr
++	}
+ 	return request, nil
+ }
+ 
+@@ -202,6 +205,9 @@ func GetAndValidateResponsesCompactionRequest(c *gin.Context) (*dto.OpenAIRespon
+ 	if request.Model == "" {
+ 		return nil, errors.New("model is required")
+ 	}
++	if apiErr := ValidateOpenAIResponsesInputGuard(request.Model, request.Input); apiErr != nil {
++		return nil, apiErr
++	}
+ 	return request, nil
+ }
+ 
+@@ -383,6 +389,9 @@ func GetAndValidateTextRequest(c *gin.Context, relayMode int) (*dto.GeneralOpenA
+ 		if len(textRequest.Messages) == 0 && textRequest.Prefix == nil && textRequest.Suffix == nil {
+ 			return nil, errors.New("field messages is required")
+ 		}
++		if apiErr := ValidateOpenAIChatGuard(textRequest); apiErr != nil {
++			return nil, apiErr
++		}
+ 	case relayconstant.RelayModeEmbeddings:
+ 	case relayconstant.RelayModeModerations:
+ 		if textRequest.Input == nil || textRequest.Input == "" {
+diff --git a/relay/responses_websocket.go b/relay/responses_websocket.go
+index 4e079c8..110ba4e 100644
+--- a/relay/responses_websocket.go
++++ b/relay/responses_websocket.go
+@@ -312,6 +312,9 @@ func (s *responsesWSSession) runCall(c *gin.Context, state *responsesWSCallState
+ 	if apiErr = checkResponsesWSModelAccess(c, modelName); apiErr != nil {
+ 		return apiErr
+ 	}
++	if apiErr = helper.ValidateOpenAIResponsesGuard(create.Request.Model, create.Request.Input, create.Request.Reasoning); apiErr != nil {
++		return apiErr
++	}
+ 	service.GetChannelConstraints(c).AddFilter(appdto.ChannelFilter{Kind: appdto.FilterRequestPath, RequestPath: c.Request.URL.Path})
+ 
+ 	if s.lockedChannelID != 0 {
