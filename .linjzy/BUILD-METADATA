@@ -1,0 +1,7 @@
+upstream_repository=https://github.com/QuantumNous/new-api
+upstream_tag=v1.0.0-rc.53
+upstream_commit=0143253591179419b6a1a374ee8e350018dd6c66
+patch_sha256=a15a6a4a4d047c60df2b0450c431fefcc6e9f86a2ade4d124d76e4e4dd196dab
+source_ref=custom/1.0.0-rc.53-custom-22cc739a2a44-014325359117
+frontend=web
+build_sha256=22cc739a2a444f34502d7a185fd735d0ae5a1f19e45ab9f57e9a50a827c33ad7
