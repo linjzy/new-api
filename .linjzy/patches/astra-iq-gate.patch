@@ -2100,10 +2100,10 @@ index 89e2cc2..5b9d82b 100644
                        )}
 diff --git a/web/src/features/channels/components/astra-iq-settings.tsx b/web/src/features/channels/components/astra-iq-settings.tsx
 new file mode 100644
-index 0000000..eac6443
+index 0000000..4454785
 --- /dev/null
 +++ b/web/src/features/channels/components/astra-iq-settings.tsx
-@@ -0,0 +1,505 @@
+@@ -0,0 +1,512 @@
 +/*
 +Copyright (C) 2023-2026 QuantumNous
 +
@@ -2126,7 +2126,7 @@ index 0000000..eac6443
 +import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 +import { Settings2 } from 'lucide-react'
 +import { useRef, useState } from 'react'
-+import { useForm } from 'react-hook-form'
++import { useForm, useWatch } from 'react-hook-form'
 +import { useTranslation } from 'react-i18next'
 +import { z } from 'zod'
 +
@@ -2343,6 +2343,12 @@ index 0000000..eac6443
 +    Object.keys(props.settings)[0] ?? ''
 +  )
 +  const drafts = useRef<Record<string, CheckSettings>>({ ...props.settings })
++  const defaultModels: FormValues['models'] = Object.entries(
++    props.settings
++  ).map(([model, settings]) => ({
++    model,
++    ...settings,
++  }))
 +  const form = useForm<FormValues>({
 +    resolver: (values, context, options) =>
 +      resolveSettings(
@@ -2361,13 +2367,14 @@ index 0000000..eac6443
 +        options
 +      ),
 +    defaultValues: {
-+      models: Object.entries(props.settings).map(([model, settings]) => ({
-+        model,
-+        ...settings,
-+      })),
++      models: defaultModels,
 +    },
 +  })
-+  const models = form.watch('models')
++  const models = useWatch({
++    control: form.control,
++    name: 'models',
++    defaultValue: defaultModels,
++  })
 +  const index = models.findIndex((entry) => entry.model === activeModel)
 +  const enabled = index >= 0 && models[index].enabled
 +  const name = <K extends keyof CheckSettings>(key: K) =>
@@ -2611,10 +2618,10 @@ index 0000000..eac6443
 +}
 diff --git a/web/src/features/channels/components/astra-iq-status.tsx b/web/src/features/channels/components/astra-iq-status.tsx
 new file mode 100644
-index 0000000..5f5e1ee
+index 0000000..8953ad2
 --- /dev/null
 +++ b/web/src/features/channels/components/astra-iq-status.tsx
-@@ -0,0 +1,188 @@
+@@ -0,0 +1,189 @@
 +/*
 +Copyright (C) 2023-2026 QuantumNous
 +
@@ -2717,7 +2724,8 @@ index 0000000..5f5e1ee
 +  const samples = astraIQTimeline(
 +    history,
 +    active?.interval_minutes ?? 5,
-+    query.data?.server_time ?? Date.now() / 1000,
++    query.data?.server_time ??
++      (query.dataUpdatedAt > 0 ? query.dataUpdatedAt / 1000 : 0),
 +    active?.runs
 +  )
 +  const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
