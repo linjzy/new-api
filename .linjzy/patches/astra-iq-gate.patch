@@ -1,8 +1,8 @@
 diff --git a/Dockerfile b/Dockerfile
-index ddcee582..5971157f 100644
+index e2fdaae..578d8d7 100644
 --- a/Dockerfile
 +++ b/Dockerfile
-@@ -28,6 +28,9 @@ COPY . .
+@@ -30,6 +30,9 @@ COPY . .
  COPY --from=builder /build/web/dist ./web/dist
  RUN go build -pgo="$(go list -m -f '{{.Dir}}' github.com/MoeForge/moejs)/default.pgo" -ldflags "-s -w -X 'github.com/QuantumNous/new-api/common.Version=$(cat VERSION)'" -o new-api
  
@@ -12,7 +12,7 @@ index ddcee582..5971157f 100644
  FROM debian:bookworm-slim@sha256:f06537653ac770703bc45b4b113475bd402f451e85223f0f2837acbf89ab020a
  
  RUN apt-get update \
-@@ -36,6 +39,7 @@ RUN apt-get update \
+@@ -38,6 +41,7 @@ RUN apt-get update \
      && update-ca-certificates
  
  COPY --from=builder2 /build/new-api /
@@ -22,7 +22,7 @@ index ddcee582..5971157f 100644
  WORKDIR /data
 diff --git a/controller/astra_iq.go b/controller/astra_iq.go
 new file mode 100644
-index 00000000..c0125522
+index 0000000..c012552
 --- /dev/null
 +++ b/controller/astra_iq.go
 @@ -0,0 +1,700 @@
@@ -728,7 +728,7 @@ index 00000000..c0125522
 +}
 diff --git a/controller/astra_iq_codex.go b/controller/astra_iq_codex.go
 new file mode 100644
-index 00000000..71039c0a
+index 0000000..71039c0
 --- /dev/null
 +++ b/controller/astra_iq_codex.go
 @@ -0,0 +1,213 @@
@@ -946,11 +946,10 @@ index 00000000..71039c0a
 +	})
 +}
 diff --git a/controller/channel-test.go b/controller/channel-test.go
-index 3cf5c846..9fade4c4 100644
+index ac0c471..b696d7b 100644
 --- a/controller/channel-test.go
 +++ b/controller/channel-test.go
-@@ -21,7 +21,8 @@ import (
- 	"github.com/QuantumNous/new-api/model"
+@@ -22,6 +22,7 @@ import (
  	"github.com/QuantumNous/new-api/pkg/billingexpr"
  	"github.com/QuantumNous/new-api/pkg/jsplugin"
  	"github.com/QuantumNous/new-api/relay"
@@ -958,7 +957,7 @@ index 3cf5c846..9fade4c4 100644
  	relaycommon "github.com/QuantumNous/new-api/relay/common"
  	relayconstant "github.com/QuantumNous/new-api/relay/constant"
  	"github.com/QuantumNous/new-api/relay/helper"
-@@ -37,9 +38,11 @@ import (
+@@ -38,9 +39,11 @@ import (
  )
  
  type testResult struct {
@@ -973,7 +972,7 @@ index 3cf5c846..9fade4c4 100644
  }
  
  func normalizeChannelTestEndpoint(channel *model.Channel, endpointType string) string {
-@@ -71,6 +74,14 @@ func resolveChannelTestUserID(c *gin.Context) (int, error) {
+@@ -101,6 +104,14 @@ func resolveChannelTestUserID(c *gin.Context) (int, error) {
  }
  
  func testChannel(ctx context.Context, channel *model.Channel, testUserID int, testModel string, endpointType string, isStream bool) testResult {
@@ -988,7 +987,7 @@ index 3cf5c846..9fade4c4 100644
  	if ctx == nil {
  		ctx = context.Background()
  	}
-@@ -151,6 +162,9 @@ func testChannel(ctx context.Context, channel *model.Channel, testUserID int, te
+@@ -194,6 +205,9 @@ func testChannel(ctx context.Context, channel *model.Channel, testUserID int, te
  		requestPath = strings.Replace(requestPath, ":generateContent", ":streamGenerateContent", 1)
  	}
  	c.Request = httptest.NewRequestWithContext(ctx, http.MethodPost, requestPath, nil)
@@ -998,7 +997,7 @@ index 3cf5c846..9fade4c4 100644
  
  	cache, err := model.GetUserCache(testUserID)
  	if err != nil {
-@@ -229,6 +243,20 @@ func testChannel(ctx context.Context, channel *model.Channel, testUserID int, te
+@@ -272,6 +286,20 @@ func testChannel(ctx context.Context, channel *model.Channel, testUserID int, te
  	}
  
  	request := buildTestRequest(testModel, endpointType, channel, isStream)
@@ -1019,7 +1018,7 @@ index 3cf5c846..9fade4c4 100644
  
  	info, err := relaycommon.GenRelayInfo(c, relayFormat, request, nil)
  
-@@ -242,6 +270,24 @@ func testChannel(ctx context.Context, channel *model.Channel, testUserID int, te
+@@ -285,6 +313,24 @@ func testChannel(ctx context.Context, channel *model.Channel, testUserID int, te
  
  	info.IsChannelTest = true
  	info.InitChannelMeta(c)
@@ -1044,7 +1043,7 @@ index 3cf5c846..9fade4c4 100644
  
  	err = attachTestBillingRequestInput(info, request)
  	if err != nil {
-@@ -293,7 +339,9 @@ func testChannel(ctx context.Context, channel *model.Channel, testUserID int, te
+@@ -337,7 +383,9 @@ func testChannel(ctx context.Context, channel *model.Channel, testUserID int, te
  	//// 创建一个用于日志的 info 副本，移除 ApiKey
  	//logInfo := info
  	//logInfo.ApiKey = ""
@@ -1055,7 +1054,7 @@ index 3cf5c846..9fade4c4 100644
  
  	priceData, err := helper.ModelPriceHelper(c, info, 0, request.GetTokenCountMeta())
  	if err != nil {
-@@ -432,6 +480,12 @@ func testChannel(ctx context.Context, channel *model.Channel, testUserID int, te
+@@ -476,6 +524,12 @@ func testChannel(ctx context.Context, channel *model.Channel, testUserID int, te
  		}
  	}
  
@@ -1068,7 +1067,7 @@ index 3cf5c846..9fade4c4 100644
  	requestBody := bytes.NewBuffer(jsonData)
  	c.Request.Body = io.NopCloser(bytes.NewBuffer(jsonData))
  	resp, err := adaptor.DoRequest(c, info, requestBody)
-@@ -443,33 +497,46 @@ func testChannel(ctx context.Context, channel *model.Channel, testUserID int, te
+@@ -487,33 +541,46 @@ func testChannel(ctx context.Context, channel *model.Channel, testUserID int, te
  		}
  	}
  	var httpResp *http.Response
@@ -1125,7 +1124,7 @@ index 3cf5c846..9fade4c4 100644
  		}
  	}
  	usage, usageErr := coerceTestUsage(usageA, isStream, info.GetEstimatePromptTokens())
-@@ -478,15 +545,18 @@ func testChannel(ctx context.Context, channel *model.Channel, testUserID int, te
+@@ -522,15 +589,18 @@ func testChannel(ctx context.Context, channel *model.Channel, testUserID int, te
  			context:     c,
  			localErr:    usageErr,
  			newAPIError: types.NewOpenAIError(usageErr, types.ErrorCodeBadResponseBody, http.StatusInternalServerError),
@@ -1145,7 +1144,7 @@ index 3cf5c846..9fade4c4 100644
  		}
  	}
  	if bodyErr := validateTestResponseBody(respBody, isStream); bodyErr != nil {
-@@ -494,6 +564,7 @@ func testChannel(ctx context.Context, channel *model.Channel, testUserID int, te
+@@ -538,6 +608,7 @@ func testChannel(ctx context.Context, channel *model.Channel, testUserID int, te
  			context:     c,
  			localErr:    bodyErr,
  			newAPIError: types.NewOpenAIError(bodyErr, types.ErrorCodeBadResponseBody, http.StatusInternalServerError),
@@ -1153,7 +1152,7 @@ index 3cf5c846..9fade4c4 100644
  		}
  	}
  	info.SetEstimatePromptTokens(usage.PromptTokens)
-@@ -516,11 +587,16 @@ func testChannel(ctx context.Context, channel *model.Channel, testUserID int, te
+@@ -560,11 +631,16 @@ func testChannel(ctx context.Context, channel *model.Channel, testUserID int, te
  		Group:            info.UsingGroup,
  		Other:            other,
  	})
@@ -1175,17 +1174,22 @@ index 3cf5c846..9fade4c4 100644
  }
  
 diff --git a/controller/system_task_handlers.go b/controller/system_task_handlers.go
+index f0875da..6c097d0 100644
 --- a/controller/system_task_handlers.go
 +++ b/controller/system_task_handlers.go
-@@ -20,2 +20,3 @@
+@@ -17,6 +17,7 @@ import (
+ // dedups execution across multiple master instances and each run is recorded
+ // as one task row. Call this before service.StartSystemTaskRunner.
  func RegisterScheduledSystemTasks() {
 +	service.RegisterSystemTaskHandler(astraIQTestHandler{})
  	service.RegisterSystemTaskHandler(channelTestHandler{})
+ 	service.RegisterSystemTaskHandler(channelBalanceHandler{})
+ 	service.RegisterSystemTaskHandler(modelUpdateHandler{})
 diff --git a/model/ability.go b/model/ability.go
-index 18fcf342..0d27c820 100644
+index 8376954..3c2ad30 100644
 --- a/model/ability.go
 +++ b/model/ability.go
-@@ -183,6 +183,9 @@ func filterAbilitiesByConstraints(abilities []Ability, modelName string, filters
+@@ -248,6 +248,9 @@ func filterAbilitiesByConstraints(abilities []Ability, modelName string, filters
  
  	var channels []*Channel
  	if err := DB.Where("id IN ?", channelIds).Find(&channels).Error; err != nil {
@@ -1197,7 +1201,7 @@ index 18fcf342..0d27c820 100644
  				return nil
 diff --git a/model/astra_iq.go b/model/astra_iq.go
 new file mode 100644
-index 00000000..5d0108f1
+index 0000000..5d0108f
 --- /dev/null
 +++ b/model/astra_iq.go
 @@ -0,0 +1,459 @@
@@ -1662,7 +1666,7 @@ index 00000000..5d0108f1
 +}
 diff --git a/model/astra_iq_settings.go b/model/astra_iq_settings.go
 new file mode 100644
-index 00000000..4229b3d1
+index 0000000..4229b3d
 --- /dev/null
 +++ b/model/astra_iq_settings.go
 @@ -0,0 +1,175 @@
@@ -1842,10 +1846,10 @@ index 00000000..4229b3d1
 +	return SaveAstraIQConfig(config)
 +}
 diff --git a/model/channel_cache.go b/model/channel_cache.go
-index 5bdf1404..f9be0c13 100644
+index 5801ee8..8bae20f 100644
 --- a/model/channel_cache.go
 +++ b/model/channel_cache.go
-@@ -125,16 +125,20 @@ func GetRandomSatisfiedChannel(
+@@ -131,16 +131,20 @@ func GetRandomSatisfiedChannel(
  		return GetChannel(group, model, retry, filters)
  	}
  
@@ -1869,10 +1873,10 @@ index 5bdf1404..f9be0c13 100644
  
  	if len(channels) == 0 {
 diff --git a/model/channel_constraint.go b/model/channel_constraint.go
-index 34121a7b..06073fea 100644
+index 82ac50e..63680c8 100644
 --- a/model/channel_constraint.go
 +++ b/model/channel_constraint.go
-@@ -22,6 +22,9 @@ func ChannelSatisfiesFilters(ch *Channel, modelName string, filters []dto.Channe
+@@ -23,6 +23,9 @@ func ChannelSatisfiesFilters(ch *Channel, modelName string, filters []dto.Channe
  	if ch == nil {
  		return false, ""
  	}
@@ -1883,10 +1887,10 @@ index 34121a7b..06073fea 100644
  		for _, filter := range filters {
  			if filter.Kind != kind {
 diff --git a/model/main.go b/model/main.go
-index 3f99cd78..c35b43b0 100644
+index 58cc4cf..5dd8f77 100644
 --- a/model/main.go
 +++ b/model/main.go
-@@ -341,6 +341,8 @@ func migrateDB() error {
+@@ -342,6 +342,8 @@ func migrateDB() error {
  
  	err := DB.AutoMigrate(
  		&Channel{},
@@ -1895,7 +1899,7 @@ index 3f99cd78..c35b43b0 100644
  		&Token{},
  		&User{},
  		&UserSession{},
-@@ -380,6 +382,9 @@ func migrateDB() error {
+@@ -381,6 +383,9 @@ func migrateDB() error {
  	if err != nil {
  		return err
  	}
@@ -1906,7 +1910,7 @@ index 3f99cd78..c35b43b0 100644
  		return err
  	}
 diff --git a/router/channel-router.go b/router/channel-router.go
-index 560f5274..3f24779c 100644
+index 81dfb7d..f14c8bc 100644
 --- a/router/channel-router.go
 +++ b/router/channel-router.go
 @@ -57,6 +57,12 @@ func registerChannelRoutes(apiRouter *gin.RouterGroup) {
@@ -1924,7 +1928,7 @@ index 560f5274..3f24779c 100644
  	{method: http.MethodGet, path: "/models", permission: authz.ChannelRead, handler: controller.ChannelListModels},
 diff --git a/scripts/install-astra-iq-codex.sh b/scripts/install-astra-iq-codex.sh
 new file mode 100644
-index 00000000..2d9f6054
+index 0000000..2d9f605
 --- /dev/null
 +++ b/scripts/install-astra-iq-codex.sh
 @@ -0,0 +1,22 @@
@@ -1951,7 +1955,7 @@ index 00000000..2d9f6054
 +mkdir -p "$destination"
 +install -m 755 "$scratch/codex-$target" "$destination/codex"
 diff --git a/service/system_task.go b/service/system_task.go
-index b55eb84b..c846ad42 100644
+index eb00d67..c8d47cf 100644
 --- a/service/system_task.go
 +++ b/service/system_task.go
 @@ -46,6 +46,17 @@ type ScheduledSystemTaskHandler interface {
@@ -1972,7 +1976,7 @@ index b55eb84b..c846ad42 100644
  var (
  	systemTaskHandlersMu sync.RWMutex
  	systemTaskHandlers   = map[string]SystemTaskHandler{}
-@@ -280,13 +291,26 @@ func runSystemTaskScheduler() {
+@@ -281,13 +292,26 @@ func runSystemTaskScheduler() {
  	}
  	for _, scheduled := range scheduledHandlers {
  		latest := latestTasks[scheduled.Type()]
@@ -2002,7 +2006,7 @@ index b55eb84b..c846ad42 100644
  		if _, err := model.CreateSystemTask(scheduled.Type(), scheduled.NewPayload(), nil); err != nil {
  			activeTask, activeErr := model.GetActiveSystemTask(scheduled.Type())
 diff --git a/web/src/components/multi-select.tsx b/web/src/components/multi-select.tsx
-index 89e2cc22..5b9d82b3 100644
+index 89e2cc2..5b9d82b 100644
 --- a/web/src/components/multi-select.tsx
 +++ b/web/src/components/multi-select.tsx
 @@ -23,6 +23,7 @@ import * as React from 'react'
@@ -2096,7 +2100,7 @@ index 89e2cc22..5b9d82b3 100644
                        )}
 diff --git a/web/src/features/channels/components/astra-iq-settings.tsx b/web/src/features/channels/components/astra-iq-settings.tsx
 new file mode 100644
-index 00000000..eac64430
+index 0000000..eac6443
 --- /dev/null
 +++ b/web/src/features/channels/components/astra-iq-settings.tsx
 @@ -0,0 +1,505 @@
@@ -2607,7 +2611,7 @@ index 00000000..eac64430
 +}
 diff --git a/web/src/features/channels/components/astra-iq-status.tsx b/web/src/features/channels/components/astra-iq-status.tsx
 new file mode 100644
-index 00000000..5f5e1ee9
+index 0000000..5f5e1ee
 --- /dev/null
 +++ b/web/src/features/channels/components/astra-iq-status.tsx
 @@ -0,0 +1,188 @@
@@ -2800,7 +2804,7 @@ index 00000000..5f5e1ee9
 +  )
 +}
 diff --git a/web/src/features/channels/components/channel-card.tsx b/web/src/features/channels/components/channel-card.tsx
-index 3f0b3d4c..d5988491 100644
+index e123eee..188644f 100644
 --- a/web/src/features/channels/components/channel-card.tsx
 +++ b/web/src/features/channels/components/channel-card.tsx
 @@ -22,10 +22,12 @@ import { useTranslation } from 'react-i18next'
@@ -2824,7 +2828,7 @@ index 3f0b3d4c..d5988491 100644
  
    const reorderCell = reorderEnabled ? renderCell('reorder') : null
    const selectCell = renderCell('select')
-@@ -72,7 +75,8 @@ function ChannelCardComponent({
+@@ -75,7 +78,8 @@ function ChannelCardComponent({
    const responseCell = renderCell('response_time')
    const testCell = renderCell('test_time')
  
@@ -2834,7 +2838,7 @@ index 3f0b3d4c..d5988491 100644
  
    // In card view the enable/disable state is already conveyed by the inline
    // power toggle, so the plain "Enabled"/"Disabled" badge is redundant. Keep
-@@ -86,7 +90,7 @@ function ChannelCardComponent({
+@@ -89,7 +93,7 @@ function ChannelCardComponent({
      <ChannelRowActionsLayoutContext.Provider value='card'>
        <div
          data-state={isSelected ? 'selected' : undefined}
@@ -2843,7 +2847,7 @@ index 3f0b3d4c..d5988491 100644
        >
          {/* Row 1: selection + type, with status badge + actions menu */}
          <div className='flex items-center justify-between gap-2'>
-@@ -105,7 +109,7 @@ function ChannelCardComponent({
+@@ -109,7 +113,7 @@ function ChannelCardComponent({
          {/* Both rows share their columns: identity/balance on the left,
            priority/response and weight/last tested on the right. */}
          <StatusBadgeTypeContext.Provider value='text'>
@@ -2852,7 +2856,7 @@ index 3f0b3d4c..d5988491 100644
              <div className='min-w-0 overflow-hidden text-sm'>
                {!isTagRow && (
                  <div className={labelClass}>
-@@ -122,7 +126,7 @@ function ChannelCardComponent({
+@@ -129,7 +133,7 @@ function ChannelCardComponent({
                <span className={labelClass}>{t('Weight')}</span>
                {weightCell}
              </div>
@@ -2861,7 +2865,7 @@ index 3f0b3d4c..d5988491 100644
                <div className='row-span-2 grid min-w-0 grid-rows-subgrid'>
                  <dt className={labelClass}>{t('Used / Remaining')}</dt>
                  <dd className='min-w-0 text-sm tabular-nums [&_[data-slot=status-badge]]:!ml-0 [&>div]:ml-0 [&>div]:flex-wrap [&>div]:gap-x-3'>
-@@ -149,10 +153,15 @@ function ChannelCardComponent({
+@@ -156,10 +160,15 @@ function ChannelCardComponent({
            </div>
          </StatusBadgeTypeContext.Provider>
  
@@ -2880,7 +2884,7 @@ index 3f0b3d4c..d5988491 100644
                {groups.map((g) => (
                  <GroupBadge
                    key={g}
-@@ -165,6 +174,13 @@ function ChannelCardComponent({
+@@ -172,6 +181,13 @@ function ChannelCardComponent({
            ) : (
              <span className='text-muted-foreground text-sm'>-</span>
            )}
@@ -2895,7 +2899,7 @@ index 3f0b3d4c..d5988491 100644
        </div>
      </ChannelRowActionsLayoutContext.Provider>
 diff --git a/web/src/features/channels/components/channels-table.tsx b/web/src/features/channels/components/channels-table.tsx
-index 069cdc8b..931e85c5 100644
+index ee9c3ef..c3f5240 100644
 --- a/web/src/features/channels/components/channels-table.tsx
 +++ b/web/src/features/channels/components/channels-table.tsx
 @@ -544,7 +544,7 @@ export function ChannelsTable() {
@@ -2909,7 +2913,7 @@ index 069cdc8b..931e85c5 100644
            toolbarProps={{
 diff --git a/web/src/features/channels/components/dialogs/astra-iq-detail-dialog.tsx b/web/src/features/channels/components/dialogs/astra-iq-detail-dialog.tsx
 new file mode 100644
-index 00000000..2830830e
+index 0000000..2830830
 --- /dev/null
 +++ b/web/src/features/channels/components/dialogs/astra-iq-detail-dialog.tsx
 @@ -0,0 +1,429 @@
@@ -3343,7 +3347,7 @@ index 00000000..2830830e
 +  )
 +}
 diff --git a/web/src/features/channels/index.tsx b/web/src/features/channels/index.tsx
-index a34d037f..25df9888 100644
+index a34d037..25df988 100644
 --- a/web/src/features/channels/index.tsx
 +++ b/web/src/features/channels/index.tsx
 @@ -33,6 +33,7 @@ import { requireServerSuccess } from '@/lib/server-error-message'
@@ -3368,7 +3372,7 @@ index a34d037f..25df9888 100644
          <SectionPageLayout.Actions>
 diff --git a/web/src/features/channels/lib/astra-iq.ts b/web/src/features/channels/lib/astra-iq.ts
 new file mode 100644
-index 00000000..ce0eef4c
+index 0000000..ce0eef4
 --- /dev/null
 +++ b/web/src/features/channels/lib/astra-iq.ts
 @@ -0,0 +1,139 @@
@@ -3512,13 +3516,15 @@ index 00000000..ce0eef4c
 +  return 'Astra IQ pending'
 +}
 diff --git a/web/src/i18n/locales/en.json b/web/src/i18n/locales/en.json
-index bda09fb3..ddb0b3fd 100644
+index 896ddc0..29a301a 100644
 --- a/web/src/i18n/locales/en.json
 +++ b/web/src/i18n/locales/en.json
-@@ -7817,6 +7817,73 @@
+@@ -7833,6 +7833,73 @@
+     "Zhipu": "Zhipu",
      "Zhipu GLM": "Zhipu GLM",
      "Zhipu V4": "Zhipu V4",
-     "Zoom": "Zoom",
+-    "Zoom": "Zoom"
++    "Zoom": "Zoom",
 +    "Astra IQ": "Astra IQ",
 +    "Astra IQ check details": "Astra IQ check details",
 +    "Astra IQ details unavailable": "Astra IQ details unavailable",
@@ -3585,18 +3591,19 @@ index bda09fb3..ddb0b3fd 100644
 +    "Pause only this model on a failed channel. Calls without a result are allowed.": "Pause only this model on a failed channel. Calls without a result are allowed.",
 +    "Select only channels that support the selected model": "Select only channels that support the selected model",
 +    "Select a model configured on a channel": "Select a model configured on a channel",
-+    "Invalid check model": "Invalid check model",
-     "Plugin routes": "Plugin routes",
-     "{{on}} of {{total}} on": "{{on}} of {{total}} on"
++    "Invalid check model": "Invalid check model"
    }
+ }
 diff --git a/web/src/i18n/locales/fr.json b/web/src/i18n/locales/fr.json
-index b452f33c..129233fb 100644
+index 2af0e24..4cee690 100644
 --- a/web/src/i18n/locales/fr.json
 +++ b/web/src/i18n/locales/fr.json
-@@ -7817,6 +7817,73 @@
+@@ -7833,6 +7833,73 @@
+     "Zhipu": "Zhipu",
      "Zhipu GLM": "Zhipu GLM",
      "Zhipu V4": "Zhipu V4",
-     "Zoom": "Zoom",
+-    "Zoom": "Zoom"
++    "Zoom": "Zoom",
 +    "Astra IQ": "Astra IQ",
 +    "Astra IQ check details": "Astra IQ check details",
 +    "Astra IQ details unavailable": "Astra IQ details unavailable",
@@ -3663,18 +3670,19 @@ index b452f33c..129233fb 100644
 +    "Pause only this model on a failed channel. Calls without a result are allowed.": "Suspendre uniquement ce modèle sur le canal en échec. Les appels sans résultat restent autorisés.",
 +    "Select only channels that support the selected model": "Sélectionnez les canaux prenant en charge ce modèle",
 +    "Select a model configured on a channel": "Choisissez un modèle configuré sur un canal",
-+    "Invalid check model": "Modèle de vérification invalide",
-     "Plugin routes": "Routes du plugin",
-     "{{on}} of {{total}} on": "{{on}} sur {{total}} activées"
++    "Invalid check model": "Modèle de vérification invalide"
    }
+ }
 diff --git a/web/src/i18n/locales/ja.json b/web/src/i18n/locales/ja.json
-index 214b02c2..4a458fa9 100644
+index 35eda67..cad9751 100644
 --- a/web/src/i18n/locales/ja.json
 +++ b/web/src/i18n/locales/ja.json
-@@ -7817,6 +7817,73 @@
+@@ -7833,6 +7833,73 @@
+     "Zhipu": "Zhipu",
      "Zhipu GLM": "Zhipu GLM",
      "Zhipu V4": "Zhipu V 4",
-     "Zoom": "ズーム",
+-    "Zoom": "ズーム"
++    "Zoom": "ズーム",
 +    "Astra IQ": "Astra IQ",
 +    "Astra IQ check details": "Astra IQ check details",
 +    "Astra IQ details unavailable": "Astra IQ details unavailable",
@@ -3741,18 +3749,19 @@ index 214b02c2..4a458fa9 100644
 +    "Pause only this model on a failed channel. Calls without a result are allowed.": "失敗したチャネルのこのモデルのみ停止します。結果がない呼び出しは許可します。",
 +    "Select only channels that support the selected model": "選択したモデルに対応するチャネルのみ選択できます",
 +    "Select a model configured on a channel": "チャネルに設定済みのモデルを選択してください",
-+    "Invalid check model": "検査モデルが無効です",
-     "Plugin routes": "プラグインルート",
-     "{{on}} of {{total}} on": "{{total}} 件中 {{on}} 件オン"
++    "Invalid check model": "検査モデルが無効です"
    }
+ }
 diff --git a/web/src/i18n/locales/ru.json b/web/src/i18n/locales/ru.json
-index 9d98831f..e2c73c21 100644
+index ee5bd67..185437b 100644
 --- a/web/src/i18n/locales/ru.json
 +++ b/web/src/i18n/locales/ru.json
-@@ -7817,6 +7817,73 @@
+@@ -7833,6 +7833,73 @@
+     "Zhipu": "Zhipu",
      "Zhipu GLM": "Zhipu GLM",
      "Zhipu V4": "Zhipu V4",
-     "Zoom": "Zoom",
+-    "Zoom": "Zoom"
++    "Zoom": "Zoom",
 +    "Astra IQ": "Astra IQ",
 +    "Astra IQ check details": "Astra IQ check details",
 +    "Astra IQ details unavailable": "Astra IQ details unavailable",
@@ -3819,18 +3828,19 @@ index 9d98831f..e2c73c21 100644
 +    "Pause only this model on a failed channel. Calls without a result are allowed.": "При сбое блокируется только эта модель на канале. Вызовы без результата разрешены.",
 +    "Select only channels that support the selected model": "Выберите каналы с поддержкой выбранной модели",
 +    "Select a model configured on a channel": "Выберите модель, настроенную на канале",
-+    "Invalid check model": "Некорректная модель проверки",
-     "Plugin routes": "Маршруты плагина",
-     "{{on}} of {{total}} on": "Включено {{on}} из {{total}}"
++    "Invalid check model": "Некорректная модель проверки"
    }
+ }
 diff --git a/web/src/i18n/locales/vi.json b/web/src/i18n/locales/vi.json
-index 68498a0d..2e9d78d2 100644
+index c2b9767..d4455ba 100644
 --- a/web/src/i18n/locales/vi.json
 +++ b/web/src/i18n/locales/vi.json
-@@ -7817,6 +7817,73 @@
+@@ -7833,6 +7833,73 @@
+     "Zhipu": "Zhipu",
      "Zhipu GLM": "Zhipu GLM",
      "Zhipu V4": "Zhipu V4",
-     "Zoom": "Zoom",
+-    "Zoom": "Zoom"
++    "Zoom": "Zoom",
 +    "Astra IQ": "Astra IQ",
 +    "Astra IQ check details": "Astra IQ check details",
 +    "Astra IQ details unavailable": "Astra IQ details unavailable",
@@ -3897,18 +3907,19 @@ index 68498a0d..2e9d78d2 100644
 +    "Pause only this model on a failed channel. Calls without a result are allowed.": "Chỉ dừng mô hình này trên kênh thất bại. Lệnh gọi chưa có kết quả được phép.",
 +    "Select only channels that support the selected model": "Chỉ chọn kênh hỗ trợ mô hình đã chọn",
 +    "Select a model configured on a channel": "Chọn mô hình đã cấu hình trên kênh",
-+    "Invalid check model": "Mô hình kiểm tra không hợp lệ",
-     "Plugin routes": "Tuyến của plugin",
-     "{{on}} of {{total}} on": "Đã bật {{on}}/{{total}}"
++    "Invalid check model": "Mô hình kiểm tra không hợp lệ"
    }
+ }
 diff --git a/web/src/i18n/locales/zh-TW.json b/web/src/i18n/locales/zh-TW.json
-index ab7a8672..eaf64e04 100644
+index e53718d..fcc59dc 100644
 --- a/web/src/i18n/locales/zh-TW.json
 +++ b/web/src/i18n/locales/zh-TW.json
-@@ -7817,6 +7817,73 @@
+@@ -7833,6 +7833,73 @@
+     "Zhipu": "智譜",
      "Zhipu GLM": "智譜GLM",
      "Zhipu V4": "智譜 V4",
-     "Zoom": "縮放",
+-    "Zoom": "縮放"
++    "Zoom": "縮放",
 +    "Astra IQ": "Astra IQ",
 +    "Astra IQ check details": "Astra IQ check details",
 +    "Astra IQ details unavailable": "Astra IQ details unavailable",
@@ -3975,18 +3986,19 @@ index ab7a8672..eaf64e04 100644
 +    "Pause only this model on a failed channel. Calls without a result are allowed.": "僅暫停失敗渠道上的當前模型呼叫；尚無結果時允許呼叫。",
 +    "Select only channels that support the selected model": "只能選擇支援當前模型的渠道",
 +    "Select a model configured on a channel": "請選擇已在渠道中設定的模型",
-+    "Invalid check model": "檢測模型無效",
-     "Plugin routes": "外掛路由",
-     "{{on}} of {{total}} on": "已開啟 {{on}}/{{total}}"
++    "Invalid check model": "檢測模型無效"
    }
+ }
 diff --git a/web/src/i18n/locales/zh.json b/web/src/i18n/locales/zh.json
-index 52369e3c..bfd6091a 100644
+index e9923ca..4006c2d 100644
 --- a/web/src/i18n/locales/zh.json
 +++ b/web/src/i18n/locales/zh.json
-@@ -7817,6 +7817,73 @@
+@@ -7833,6 +7833,73 @@
+     "Zhipu": "智谱",
      "Zhipu GLM": "智谱GLM",
      "Zhipu V4": "智谱 V4",
-     "Zoom": "缩放",
+-    "Zoom": "缩放"
++    "Zoom": "缩放",
 +    "Astra IQ": "模型智力检测",
 +    "Astra IQ check details": "模型检测详情",
 +    "Astra IQ details unavailable": "暂时无法读取检测详情",
@@ -4053,7 +4065,6 @@ index 52369e3c..bfd6091a 100644
 +    "Pause only this model on a failed channel. Calls without a result are allowed.": "仅暂停失败渠道上的当前模型调用；尚无结果时允许调用。",
 +    "Select only channels that support the selected model": "只能选择支持当前模型的渠道",
 +    "Select a model configured on a channel": "请选择已在渠道中配置的模型",
-+    "Invalid check model": "检测模型无效",
-     "Plugin routes": "插件路由",
-     "{{on}} of {{total}} on": "已开启 {{on}}/{{total}}"
++    "Invalid check model": "检测模型无效"
    }
+ }

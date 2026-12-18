@@ -1,8 +1,8 @@
 diff --git a/web/src/features/usage-logs/api.ts b/web/src/features/usage-logs/api.ts
-index 793010b..bcc1ccc 100644
+index 4978e4d..6ca8011 100644
 --- a/web/src/features/usage-logs/api.ts
 +++ b/web/src/features/usage-logs/api.ts
-@@ -35,6 +35,13 @@ import type {
+@@ -37,6 +37,13 @@ import type {
  // Generic API Helpers
  // ============================================================================
  
@@ -16,7 +16,7 @@ index 793010b..bcc1ccc 100644
  function buildApiPath(endpoint: string, isAdmin: boolean): string {
    return isAdmin ? endpoint : `${endpoint}/self`
  }
-@@ -51,7 +58,7 @@ async function fetchLogs<T>(
+@@ -53,7 +60,7 @@ async function fetchLogs<T>(
      ...params,
    })
    const path = buildApiPath(endpoint, isAdmin)
@@ -25,7 +25,7 @@ index 793010b..bcc1ccc 100644
    return res.data
  }
  
-@@ -64,7 +71,7 @@ async function fetchLogStats<T>(
+@@ -66,7 +73,7 @@ async function fetchLogStats<T>(
      params as unknown as Record<string, unknown>
    )
    const path = buildApiPath(endpoint, isAdmin)
@@ -34,6 +34,28 @@ index 793010b..bcc1ccc 100644
    return res.data
  }
  
+diff --git a/web/src/features/usage-logs/components/common-log-mobile-card.tsx b/web/src/features/usage-logs/components/common-log-mobile-card.tsx
+index 68652b5..e83bf06 100644
+--- a/web/src/features/usage-logs/components/common-log-mobile-card.tsx
++++ b/web/src/features/usage-logs/components/common-log-mobile-card.tsx
+@@ -179,7 +179,7 @@ export function CommonLogMobileCard<TData>(props: {
+               aria-label={`${t('Time')}: ${fields.time.value}`}
+               aria-haspopup='dialog'
+               onClick={() => setSelectedField('time')}
+-              className='text-muted-foreground h-auto min-h-6 px-0 py-0 text-xs font-normal whitespace-normal tabular-nums'
++              className='text-muted-foreground h-auto min-h-6 appearance-none border-0 px-0 py-0 text-xs font-normal whitespace-normal tabular-nums shadow-none'
+             >
+               {dayjs.unix(log.created_at).format('MM-DD HH:mm:ss')}
+             </Button>
+@@ -268,7 +268,7 @@ export function CommonLogMobileCard<TData>(props: {
+                     aria-label={`${field.label}: ${field.value}`}
+                     aria-haspopup='dialog'
+                     onClick={() => setSelectedField(id)}
+-                    className='text-foreground h-auto min-h-8 min-w-0 flex-1 shrink justify-start px-0 py-1 text-left text-sm font-normal'
++                    className='text-foreground h-auto min-h-8 min-w-0 flex-1 shrink appearance-none justify-start border-0 px-0 py-1 text-left text-sm font-normal shadow-none'
+                   >
+                     {fieldContent}
+                   </Button>
 diff --git a/web/src/features/usage-logs/components/common-logs-stats.tsx b/web/src/features/usage-logs/components/common-logs-stats.tsx
 index 91b82af..e5cea1a 100644
 --- a/web/src/features/usage-logs/components/common-logs-stats.tsx
@@ -115,13 +137,13 @@ index 91b82af..e5cea1a 100644
      return (
        <div className='flex items-center gap-2'>
 diff --git a/web/src/features/usage-logs/components/dialogs/details-dialog.tsx b/web/src/features/usage-logs/components/dialogs/details-dialog.tsx
-index 3172244..d8dc600 100644
+index ef7c488..2368e45 100644
 --- a/web/src/features/usage-logs/components/dialogs/details-dialog.tsx
 +++ b/web/src/features/usage-logs/components/dialogs/details-dialog.tsx
-@@ -479,6 +479,17 @@ export function DetailsDialog(props: DetailsDialogProps) {
+@@ -538,6 +538,17 @@ export function DetailsDialog(props: DetailsDialogProps) {
    const { copiedText, copyToClipboard } = useCopyToClipboard({ notify: false })
    const other = parseLogOther(props.log.other)
-   const typeConfig = getLogTypeConfig(props.log.type)
+   const typeConfig = getLogTypeConfig(props.log.type, other)
 +  const streamStatus = other?.stream_status
 +  const streamErrors = Array.isArray(streamStatus?.errors)
 +    ? [
@@ -136,7 +158,7 @@ index 3172244..d8dc600 100644
  
    const isViolation = isViolationFeeLog(other)
    const isRefund = props.log.type === 6
-@@ -1211,43 +1222,42 @@ export function DetailsDialog(props: DetailsDialogProps) {
+@@ -1288,43 +1299,42 @@ export function DetailsDialog(props: DetailsDialogProps) {
            )}
  
          {/* Stream status details */}
@@ -224,7 +246,7 @@ index 930634c..77689c7 100644
          setViewScope,
        }}
 diff --git a/web/src/features/usage-logs/components/usage-logs-table.tsx b/web/src/features/usage-logs/components/usage-logs-table.tsx
-index c4d520e..99af284 100644
+index 43c68a5..220f35b 100644
 --- a/web/src/features/usage-logs/components/usage-logs-table.tsx
 +++ b/web/src/features/usage-logs/components/usage-logs-table.tsx
 @@ -18,9 +18,14 @@ For commercial licensing, please contact support@quantumnous.com
@@ -268,7 +290,7 @@ index c4d520e..99af284 100644
  
  const route = getRouteApi('/_authenticated/usage-logs/$section')
  
-@@ -95,6 +108,7 @@ export function UsageLogsTable({ logCategory }: UsageLogsTableProps) {
+@@ -98,6 +111,7 @@ export function UsageLogsTable({ logCategory }: UsageLogsTableProps) {
      isRootView: isRoot,
      viewAccess,
    } = useLogsViewScope()
@@ -276,7 +298,7 @@ index c4d520e..99af284 100644
    const isMobile = useMediaQuery('(max-width: 640px)')
    const searchParams = route.useSearch()
    const userId = useAuthStore((state) => state.auth.user?.id)
-@@ -160,7 +174,8 @@ export function UsageLogsTable({ logCategory }: UsageLogsTableProps) {
+@@ -163,7 +177,8 @@ export function UsageLogsTable({ logCategory }: UsageLogsTableProps) {
      ],
    })
  
@@ -286,7 +308,7 @@ index c4d520e..99af284 100644
      queryKey: [
        'logs',
        logCategory,
-@@ -196,8 +211,36 @@ export function UsageLogsTable({ logCategory }: UsageLogsTableProps) {
+@@ -199,8 +214,36 @@ export function UsageLogsTable({ logCategory }: UsageLogsTableProps) {
        }
        return undefined
      },
@@ -323,7 +345,7 @@ index c4d520e..99af284 100644
    const logs = data?.items || []
    const columns = useColumnsByCategory(
      logCategory,
-@@ -217,7 +260,7 @@ export function UsageLogsTable({ logCategory }: UsageLogsTableProps) {
+@@ -220,7 +263,7 @@ export function UsageLogsTable({ logCategory }: UsageLogsTableProps) {
      ),
      pagination,
      enableRowSelection: false,
@@ -333,7 +355,7 @@ index c4d520e..99af284 100644
      manualPagination: true,
      manualFiltering: true,
 diff --git a/web/src/features/usage-logs/constants.ts b/web/src/features/usage-logs/constants.ts
-index 95f2647..39994e7 100644
+index 298781d..1a1d924 100644
 --- a/web/src/features/usage-logs/constants.ts
 +++ b/web/src/features/usage-logs/constants.ts
 @@ -44,6 +44,9 @@ export const DEFAULT_LOGS_DATA = {
@@ -488,25 +510,3 @@ index 0000000..40d8486
 +  }
 +  return USAGE_LOGS_AUTO_REFRESH_INTERVAL_MS
 +}
-diff --git a/web/src/features/usage-logs/components/common-log-mobile-card.tsx b/web/src/features/usage-logs/components/common-log-mobile-card.tsx
-index 1e1add7..b927156 100644
---- a/web/src/features/usage-logs/components/common-log-mobile-card.tsx
-+++ b/web/src/features/usage-logs/components/common-log-mobile-card.tsx
-@@ -179,7 +179,7 @@ export function CommonLogMobileCard<TData>(props: {
-               aria-label={`${t('Time')}: ${fields.time.value}`}
-               aria-haspopup='dialog'
-               onClick={() => setSelectedField('time')}
--              className='text-muted-foreground h-auto min-h-6 px-0 py-0 text-xs font-normal whitespace-normal tabular-nums'
-+              className='text-muted-foreground h-auto min-h-6 appearance-none border-0 px-0 py-0 text-xs font-normal whitespace-normal tabular-nums shadow-none'
-             >
-               {dayjs.unix(log.created_at).format('MM-DD HH:mm:ss')}
-             </Button>
-@@ -268,7 +268,7 @@ export function CommonLogMobileCard<TData>(props: {
-                     aria-label={`${field.label}: ${field.value}`}
-                     aria-haspopup='dialog'
-                     onClick={() => setSelectedField(id)}
--                    className='text-foreground h-auto min-h-8 min-w-0 flex-1 shrink justify-start px-0 py-1 text-left text-sm font-normal'
-+                    className='text-foreground h-auto min-h-8 min-w-0 flex-1 shrink appearance-none justify-start border-0 px-0 py-1 text-left text-sm font-normal shadow-none'
-                   >
-                     {fieldContent}
-                   </Button>

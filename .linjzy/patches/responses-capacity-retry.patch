@@ -1,8 +1,8 @@
 diff --git a/constant/context_key.go b/constant/context_key.go
-index f1e158f1..f63f9647 100644
+index a8c07db..b561553 100644
 --- a/constant/context_key.go
 +++ b/constant/context_key.go
-@@ -66,6 +66,8 @@ const (
+@@ -74,8 +74,10 @@ const (
  	ContextKeyAdminRejectReason ContextKey = "admin_reject_reason"
  
  	// ContextKeyLanguage stores the user's language preference for i18n
@@ -13,11 +13,13 @@ index f1e158f1..f63f9647 100644
 +	ContextKeyResponsesStreamFailed    ContextKey = "responses_stream_failed"
 +	ContextKeyResponsesCapacityRetried ContextKey = "responses_capacity_retried"
  	ContextKeyResponseStreamStatus ContextKey = "response_stream_status"
+ 	// ContextKeyConsumeLog holds the *model.RecordConsumeLogParams of the
+ 	// request's last consume log, which request plugin report hooks read.
 diff --git a/controller/relay.go b/controller/relay.go
-index 31fd128b..28463215 100644
+index ed1038e..fed1759 100644
 --- a/controller/relay.go
 +++ b/controller/relay.go
-@@ -91,4 +91,9 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
+@@ -103,6 +103,11 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
  		if newAPIError != nil {
  			service.RecordRequestPolicyTermination(c, newAPIError)
  			logger.LogError(c, common.LogText("relay error: %s", common.LocalLogPreview(newAPIError.Error())))
@@ -27,7 +29,9 @@ index 31fd128b..28463215 100644
 +				return
 +			}
  			newAPIError.SetMessage(common.MessageWithRequestId(newAPIError.Error(), requestId))
-@@ -163,6 +168,12 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
+ 			upstreamURLs := common.UpstreamAddresses(c)
+ 			if relayFormat != types.RelayFormatOpenAIRealtime && c.Writer.Written() &&
+@@ -206,6 +211,12 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
  		relayInfo.RetryIndex = retryParam.GetRetry()
  		channel, channelErr := getChannel(c, relayInfo, retryParam)
  		if channelErr != nil {
@@ -40,7 +44,7 @@ index 31fd128b..28463215 100644
  			logger.LogError(c, channelErr.Error())
  			newAPIError = channelErr
  			break
-@@ -199,16 +210,26 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
+@@ -246,16 +257,26 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
  		if newAPIError == nil {
  			service.MarkRequestPolicySuccess(c, relayInfo.StreamStatus)
  			relayInfo.LastError = nil
@@ -88,10 +92,10 @@ index 1936378..7f71719 100644
  
  type ChannelConstraints struct {
 diff --git a/middleware/distributor.go b/middleware/distributor.go
-index 43b2288c..ac94b85b 100644
+index 25736a8..49283e1 100644
 --- a/middleware/distributor.go
 +++ b/middleware/distributor.go
-@@ -124,7 +124,8 @@ func Distribute() func(c *gin.Context) {
+@@ -134,7 +134,8 @@ func Distribute() func(c *gin.Context) {
  		common.SetContextKey(c, constant.ContextKeyRequestStartTime, time.Now())
  		SetupContextForSelectedChannel(c, channel, modelRequest.Model)
  		c.Next()
@@ -102,10 +106,10 @@ index 43b2288c..ac94b85b 100644
  		}
  	}
 diff --git a/model/ability.go b/model/ability.go
-index c3d4d127..18fcf342 100644
+index 04db3fb..8376954 100644
 --- a/model/ability.go
 +++ b/model/ability.go
-@@ -164,7 +164,8 @@ func GetChannel(
+@@ -229,7 +229,8 @@ func GetChannel(
  
  // filterAbilitiesByConstraints applies the same ChannelSatisfiesFilters
  // predicate used by the memory-cache path. A failed channel lookup fails
@@ -115,7 +119,7 @@ index c3d4d127..18fcf342 100644
  func filterAbilitiesByConstraints(abilities []Ability, modelName string, filters []dto.ChannelFilter) []Ability {
  	if len(abilities) == 0 {
  		return nil
-@@ -182,6 +183,11 @@ func filterAbilitiesByConstraints(abilities []Ability, modelName string, filters
+@@ -247,6 +248,11 @@ func filterAbilitiesByConstraints(abilities []Ability, modelName string, filters
  
  	var channels []*Channel
  	if err := DB.Where("id IN ?", channelIds).Find(&channels).Error; err != nil {
@@ -128,10 +132,10 @@ index c3d4d127..18fcf342 100644
  			return nil
  		}
 diff --git a/model/channel_constraint.go b/model/channel_constraint.go
-index 81c1541..c72046d 100644
+index db6b71e..82ac50e 100644
 --- a/model/channel_constraint.go
 +++ b/model/channel_constraint.go
-@@ -8,6 +8,7 @@ import (
+@@ -9,6 +9,7 @@ import (
  )
  
  var filterEvalOrder = []dto.ChannelFilterKind{
@@ -139,7 +143,7 @@ index 81c1541..c72046d 100644
  	dto.FilterRequestPath,
  	dto.FilterTaskPluginEndpoint,
  	dto.FilterTaskPluginIdentity,
-@@ -90,6 +91,8 @@ func candidatePassesKindFilters(ch *Channel, exists bool, modelName string, kind
+@@ -91,6 +92,8 @@ func candidatePassesKindFilters(ch *Channel, exists bool, modelName string, kind
  
  func channelMatchesFilter(ch *Channel, modelName string, filter dto.ChannelFilter) bool {
  	switch filter.Kind {
@@ -149,10 +153,12 @@ index 81c1541..c72046d 100644
  		if filter.RequestPath == "" {
  			return true
 diff --git a/relay/channel/api_request.go b/relay/channel/api_request.go
-index 0efdddf1..ebc35e38 100644
+index 0780e51..5427350 100644
 --- a/relay/channel/api_request.go
 +++ b/relay/channel/api_request.go
-@@ -476,5 +476,7 @@ func doRequest(c *gin.Context, req *http.Request, info *common.RelayInfo) (*http
+@@ -555,7 +555,9 @@ func doRequest(c *gin.Context, req *http.Request, info *common.RelayInfo) (*http
+ 			policy.String())
+ 	}
  
 -	if info.IsStream {
 +	// Responses decides whether a failed stream can be retried before sending
@@ -162,7 +168,7 @@ index 0efdddf1..ebc35e38 100644
  		// 处理流式请求的 ping 保活
  		generalSettings := operation_setting.GetGeneralSetting()
 diff --git a/relay/channel/openai/relay_responses.go b/relay/channel/openai/relay_responses.go
-index 7d98b6e..a434285 100644
+index 825ff0a..152f05b 100644
 --- a/relay/channel/openai/relay_responses.go
 +++ b/relay/channel/openai/relay_responses.go
 @@ -4,6 +4,7 @@ import (
@@ -173,7 +179,7 @@ index 7d98b6e..a434285 100644
  
  	"github.com/QuantumNous/new-api/common"
  	"github.com/QuantumNous/new-api/constant"
-@@ -76,21 +77,99 @@ func OaiResponsesStreamHandler(c *gin.Context, info *relaycommon.RelayInfo, resp
+@@ -75,21 +76,99 @@ func OaiResponsesStreamHandler(c *gin.Context, info *relaycommon.RelayInfo, resp
  	defer service.CloseResponseBodyGracefully(resp)
  
  	accumulator := service.NewResponsesUsageAccumulator(info)
@@ -275,12 +281,12 @@ index 7d98b6e..a434285 100644
  			sr.Stop(err)
  			return
  		}
-@@ -98,11 +177,32 @@ func OaiResponsesStreamHandler(c *gin.Context, info *relaycommon.RelayInfo, resp
+@@ -97,11 +176,32 @@ func OaiResponsesStreamHandler(c *gin.Context, info *relaycommon.RelayInfo, resp
  			streamResponse.Response != nil && info.StreamStatus.ResponseOutcome() == string(relaycommon.ResponseOutcomeCompleted) {
  			sr.Done()
  		}
 -	})
-+	}, helper.StreamScannerOptions{DeferHeaders: true})
++	}, helper.WithDeferHeaders())
 +
 +	if streamErr == nil && !terminalSeen {
 +		message := "response stream ended before completion"
@@ -310,7 +316,7 @@ index 7d98b6e..a434285 100644
  }
  
  func rewriteSGLangResponsesCreatedAt(info *relaycommon.RelayInfo, payload []byte, path string, createdAt dto.IntValue) []byte {
-@@ -118,3 +218,242 @@ func rewriteSGLangResponsesCreatedAt(info *relaycommon.RelayInfo, payload []byte
+@@ -117,3 +217,242 @@ func rewriteSGLangResponsesCreatedAt(info *relaycommon.RelayInfo, payload []byte
  	}
  	return patched
  }
@@ -554,10 +560,10 @@ index 7d98b6e..a434285 100644
 +	return types.WithOpenAIError(*upstreamError, http.StatusBadGateway, types.ErrOptionWithSkipRetry()), false
 +}
 diff --git a/relay/common/relay_info.go b/relay/common/relay_info.go
-index cee37b41..704b5ce7 100644
+index 8559d06..2ead90c 100644
 --- a/relay/common/relay_info.go
 +++ b/relay/common/relay_info.go
-@@ -192,6 +192,9 @@ type RelayInfo struct {
+@@ -205,6 +205,9 @@ type RelayInfo struct {
  	FinalRequestRelayFormat types.RelayFormat
  
  	StreamStatus *StreamStatus
@@ -568,7 +574,7 @@ index cee37b41..704b5ce7 100644
  	// response body (non-stream) or the raw terminal stream frame. The channel
  	// adaptor's Init sets it for upstreams whose usage extension names a billed
 diff --git a/relay/common/stream_status.go b/relay/common/stream_status.go
-index 60c84956..35fe33ad 100644
+index 500f694..b61c72a 100644
 --- a/relay/common/stream_status.go
 +++ b/relay/common/stream_status.go
 @@ -10,15 +10,16 @@ import (
@@ -597,7 +603,7 @@ index 60c84956..35fe33ad 100644
  )
  
  // ResponseOutcome is the protocol-level result of one response, independent of
-@@ -188,6 +189,21 @@ func (s *StreamStatus) OutcomeSnapshot() StreamOutcome {
+@@ -244,6 +245,21 @@ func (s *StreamStatus) OutcomeSnapshot() StreamOutcome {
  	}
  }
  
@@ -620,37 +626,38 @@ index 60c84956..35fe33ad 100644
  	if s == nil {
  		return false
 diff --git a/relay/helper/stream_scanner.go b/relay/helper/stream_scanner.go
-index 80d8fbc..137e565 100644
+index 32d4e72..5d10344 100644
 --- a/relay/helper/stream_scanner.go
 +++ b/relay/helper/stream_scanner.go
-@@ -117,7 +117,17 @@ func (w *streamResponseWriter) Unwrap() http.ResponseWriter {
- 	return w.ResponseWriter
- }
+@@ -125,6 +125,19 @@ type StreamScannerOption func(*streamScannerConfig)
  
--func StreamScannerHandler(c *gin.Context, resp *http.Response, info *relaycommon.RelayInfo, dataHandler func(data string, sr *StreamResult)) {
-+type StreamScannerOptions struct {
-+	// Responses may inspect an initial failure before committing HTTP 200.
-+	DeferHeaders bool
+ type streamScannerConfig struct {
+ 	isFirstResponse func(data string) bool
++	deferHeaders    bool
++}
++
++// WithDeferHeaders lets Responses inspect an initial failure before committing HTTP 200.
++func WithDeferHeaders() StreamScannerOption {
++	return func(cfg *streamScannerConfig) {
++		cfg.deferHeaders = true
++	}
 +}
 +
 +func StartEventStream(c *gin.Context, resp *http.Response) {
 +	copyCodexSSEHeaders(c, resp)
 +	SetEventStreamHeaders(c)
-+}
-+
-+func StreamScannerHandler(c *gin.Context, resp *http.Response, info *relaycommon.RelayInfo, dataHandler func(data string, sr *StreamResult), options ...StreamScannerOptions) {
+ }
  
- 	if resp == nil || dataHandler == nil {
- 		return
-@@ -131,6 +141,7 @@ func StreamScannerHandler(c *gin.Context, resp *http.Response, info *relaycommon
+ // WithFirstResponsePredicate delays info.SetFirstResponseTime until a
+@@ -157,6 +170,7 @@ func StreamScannerHandler(c *gin.Context, resp *http.Response, info *relaycommon
  
  	// 无条件新建 StreamStatus
  	info.StreamStatus = relaycommon.NewStreamStatus()
-+	deferHeaders := len(options) > 0 && options[0].DeferHeaders
- 
- 	ctx, cancel := context.WithCancel(context.Background())
- 
-@@ -190,8 +201,16 @@ func StreamScannerHandler(c *gin.Context, resp *http.Response, info *relaycommon
++	deferHeaders := cfg.deferHeaders
+ 	// Text the upstream sends outside SSE events before its first event, such
+ 	// as a JSON error body returned with status 200, explains a stream that
+ 	// never produces one. Only the scanner goroutine writes it, and it is read
+@@ -222,8 +236,16 @@ func StreamScannerHandler(c *gin.Context, resp *http.Response, info *relaycommon
  	defer cleanup()
  
  	scanner.Split(bufio.ScanLines)
@@ -669,7 +676,7 @@ index 80d8fbc..137e565 100644
  
  	ctx = context.WithValue(ctx, "stop_chan", stopChan)
  
-@@ -221,6 +240,9 @@ func StreamScannerHandler(c *gin.Context, resp *http.Response, info *relaycommon
+@@ -253,6 +275,9 @@ func StreamScannerHandler(c *gin.Context, resp *http.Response, info *relaycommon
  					func() {
  						writeMutex.Lock()
  						defer writeMutex.Unlock()
@@ -679,7 +686,7 @@ index 80d8fbc..137e565 100644
  						err = PingData(c)
  					}()
  					if err != nil {
-@@ -342,15 +364,30 @@ func StreamScannerHandler(c *gin.Context, resp *http.Response, info *relaycommon
+@@ -381,15 +406,30 @@ func StreamScannerHandler(c *gin.Context, resp *http.Response, info *relaycommon
  	})
  
  	// 主循环等待完成或超时
@@ -720,7 +727,7 @@ index 80d8fbc..137e565 100644
  
  	cleanup()
 diff --git a/relay/responses_handler.go b/relay/responses_handler.go
-index 9e481cbb..3d70fb21 100644
+index b904de0..d642cc4 100644
 --- a/relay/responses_handler.go
 +++ b/relay/responses_handler.go
 @@ -16,6 +16,8 @@ import (
@@ -732,9 +739,13 @@ index 9e481cbb..3d70fb21 100644
  	var responsesReq *dto.OpenAIResponsesRequest
  	switch req := info.Request.(type) {
  	case *dto.OpenAIResponsesRequest:
-@@ -73,6 +75,13 @@ func ResponsesHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *
+@@ -72,10 +74,19 @@ func ResponsesHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *
+ 	}
  
  	usage, newAPIError := adaptor.DoResponse(c, httpResp, info)
+-	if newAPIError == nil {
+-		newAPIError = WaiveEmptyStreamFailure(c, info)
+-	}
  	if newAPIError != nil {
 +		// A partial/billed response is never replayed. Preserve real or existing
 +		// estimated usage and let the billing session settle once before returning.
@@ -743,14 +754,19 @@ index 9e481cbb..3d70fb21 100644
 +		if usageDto, ok := usage.(*dto.Usage); ok && usageDto != nil {
 +			service.PostTextConsumeQuota(c, info, usageDto, nil)
 +		}
++		// reset status code 重置状态码
++		service.ResetStatusCode(newAPIError, statusCodeMappingStr)
++		return newAPIError
++	}
++	if newAPIError = WaiveEmptyStreamFailure(c, info); newAPIError != nil {
  		// reset status code 重置状态码
  		service.ResetStatusCode(newAPIError, statusCodeMappingStr)
  		return newAPIError
 diff --git a/relaykit/dto/openai_response.go b/relaykit/dto/openai_response.go
-index 98cdf411..2c63dd1b 100644
+index c54f6cd..6bc1ff6 100644
 --- a/relaykit/dto/openai_response.go
 +++ b/relaykit/dto/openai_response.go
-@@ -567,6 +567,7 @@ const (
+@@ -647,6 +647,7 @@ const (
  type ResponsesStreamResponse struct {
  	Type            string                   `json:"type"`
  	Response        *OpenAIResponsesResponse `json:"response,omitempty"`
@@ -759,7 +775,7 @@ index 98cdf411..2c63dd1b 100644
  	Message         string                   `json:"message,omitempty"`
  	Param           string                   `json:"param,omitempty"`
 diff --git a/service/channel_select.go b/service/channel_select.go
-index a28b255..ce451e4 100644
+index 9f152c7..bc5354b 100644
 --- a/service/channel_select.go
 +++ b/service/channel_select.go
 @@ -4,6 +4,7 @@ import (
@@ -816,10 +832,10 @@ index a28b255..ce451e4 100644
  	)
  	if err != nil {
 diff --git a/service/log_info_generate.go b/service/log_info_generate.go
-index bda3e612..572040b0 100644
+index e338b0f..6c5a35e 100644
 --- a/service/log_info_generate.go
 +++ b/service/log_info_generate.go
-@@ -72,6 +72,10 @@ func AppendRelayLogAdminInfo(ctx *gin.Context, relayInfo *relaycommon.RelayInfo,
+@@ -73,6 +73,10 @@ func AppendRelayLogAdminInfo(ctx *gin.Context, relayInfo *relaycommon.RelayInfo,
  	}
  	other.SetAdmin("use_channel", ctx.GetStringSlice("use_channel"))
  	if relayInfo != nil {
@@ -831,7 +847,7 @@ index bda3e612..572040b0 100644
  			other.SetAdmin("billing_model", billingModel)
  		}
 diff --git a/service/responses_usage.go b/service/responses_usage.go
-index 67b2f36b..7ea5ace3 100644
+index 21f1944..cc3a33b 100644
 --- a/service/responses_usage.go
 +++ b/service/responses_usage.go
 @@ -37,13 +37,15 @@ func (a *ResponsesUsageAccumulator) Observe(event *dto.ResponsesStreamResponse,
@@ -868,10 +884,10 @@ index 67b2f36b..7ea5ace3 100644
  // on the stream status for health classification. Only codes and types are
  // kept; messages never leave the event.
 diff --git a/service/text_quota.go b/service/text_quota.go
-index b5cb682e..0e01a630 100644
+index 03a0a31..a36fd4d 100644
 --- a/service/text_quota.go
 +++ b/service/text_quota.go
-@@ -389,13 +389,17 @@ func PostTextConsumeQuota(ctx *gin.Context, relayInfo *relaycommon.RelayInfo, us
+@@ -403,13 +403,17 @@ func PostTextConsumeQuota(ctx *gin.Context, relayInfo *relaycommon.RelayInfo, us
  	if usage == nil {
  		extraContent = append(extraContent, common.NewMessage("Upstream returned no usage"))
  	}
